@@ -11,7 +11,7 @@ export const games = [
 
 export type GameId = (typeof games)[number]["id"];
 
-const bests = createStore<Partial<Record<GameId, number>>>("rahul-game-bests", {}, (saved) => {
+const bests = createStore<Partial<Record<GameId, number>>>("rahul-arcade-bests", {}, (saved) => {
   const record = (saved ?? {}) as Record<string, unknown>;
   return Object.fromEntries(games.flatMap((g) => (typeof record[g.id] === "number" ? [[g.id, record[g.id]]] : [])));
 });

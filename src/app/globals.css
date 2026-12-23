@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Keep in step with PINNED in project-reel.tsx. */
+@custom-variant reel-pinned (@media (min-width: 72rem) and (min-height: 39rem) and (prefers-reduced-motion: no-preference));
+
 @theme inline {
   --font-display: var(--font-bricolage), system-ui, sans-serif;
   --font-sans: var(--font-instrument), system-ui, sans-serif;
@@ -60,6 +63,85 @@
 }
 
 @layer components {
+  .game-banner {
+    background: linear-gradient(100deg, color-mix(in oklab, var(--accent) 20%, var(--color-panel)), var(--color-panel) 60%);
+  }
+
+  .emblem-moving {
+    transition: transform 0.25s steps(3);
+  }
+
+  .game-banner:hover .emblem-moving {
+    transform: translateY(-1px);
+  }
+
+  html:has(.arcade[open]) {
+    overflow: hidden;
+  }
+
+  .arcade::backdrop {
+    background: var(--color-deep);
+  }
+
+  .arcade-grade {
+    box-shadow: 0 0 4rem color-mix(in oklab, var(--accent) 45%, transparent);
+    animation: stamp 0.45s cubic-bezier(0.2, 1.6, 0.4, 1);
+  }
+
+  @keyframes stamp {
+    from {
+      transform: scale(2.4) rotate(-14deg);
+      opacity: 0;
+    }
+  }
+
+  /* Used by the card and word games. */
+  @keyframes tile-flip {
+    from {
+      transform: rotateX(90deg);
+    }
+  }
+
+  @keyframes tile-pop {
+    50% {
+      transform: scale(1.1);
+    }
+  }
+
+  @keyframes tile-shake {
+    25% {
+      transform: translateX(-7px);
+    }
+    75% {
+      transform: translateX(7px);
+    }
+  }
+
+  @keyframes voice {
+    50% {
+      transform: scaleY(0.35);
+    }
+  }
+
+  /* Tall enough for the page to scroll the whole project row past. Worked out here, not
+     in script, so links to sections further down land in the right place. */
+  .reel {
+    --card: min(66rem, 86vw);
+    --gap: 1.5rem;
+  }
+
+  @variant reel-pinned {
+    .reel {
+      --row: calc(var(--count) * (var(--card) + var(--gap)) - var(--gap) + 2 * var(--reel-edge) - 100vw);
+      height: calc(100svh + var(--row) * var(--pace) + 2rem);
+    }
+  }
+
+  /* Lines the project row up with .wrap while letting it run to the screen edges. */
+  :root {
+    --reel-edge: max(clamp(1.25rem, 4vw, 2.5rem), calc((100vw - 76rem) / 2 + 2.5rem));
+  }
+
   .wrap {
     width: 100%;
     max-width: 76rem;

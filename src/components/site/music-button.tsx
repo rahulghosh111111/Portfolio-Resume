@@ -4,9 +4,8 @@ import { useEffect } from "react";
 import { FaVolumeMute, FaVolumeUp } from "react-icons/fa";
 import { startMusicOnScroll, toggleMusic, useMusic } from "@/lib/music";
 
-export function MusicButton() {
+export function SoundToggle() {
   const playing = useMusic();
-  useEffect(() => startMusicOnScroll(), []);
 
   return (
     <button
@@ -21,4 +20,10 @@ export function MusicButton() {
       {playing ? <FaVolumeUp aria-hidden /> : <FaVolumeMute aria-hidden />}
     </button>
   );
+}
+
+/** The one in the page header, which also starts the music. */
+export function MusicButton() {
+  useEffect(() => startMusicOnScroll(), []);
+  return <SoundToggle />;
 }

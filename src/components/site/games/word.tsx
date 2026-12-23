@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { FaBackspace } from "react-icons/fa";
 import { saveScore } from "@/lib/games";
+import { effects } from "@/lib/music";
 import { cn } from "@/lib/utils";
 import { GameFrame, type Phase } from "./frame";
 
@@ -12,6 +13,9 @@ const words = [
   { answer: "QUERY", clue: "What you send a database." },
   { answer: "VOICE", clue: "What Ira listens for." },
   { answer: "DEBUG", clue: "Half of every project." },
+  { answer: "AGENT", clue: "MILTON is one." },
+  { answer: "CLOUD", clue: "Where the servers live." },
+  { answer: "MERGE", clue: "How a pull request ends." },
 ];
 const TRIES = 6;
 const rows = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];
@@ -45,6 +49,7 @@ export function WordGame() {
   const [round, setRound] = useState(-1);
   const [guesses, setGuesses] = useState<string[]>([]);
   const [current, setCurrent] = useState("");
+  const [refused, setRefused] = useState(0);
   const board = useRef<HTMLDivElement>(null);
   const { answer, clue } = words[Math.max(0, round) % words.length];
 
@@ -59,11 +64,18 @@ export function WordGame() {
   const press = (key: string) => {
     if (phase !== "playing") return;
     if (key === "Backspace") return setCurrent(current.slice(0, -1));
-    if (key !== "Enter") return setCurrent(current.length < 5 ? current + key : current);
-    if (current.length < 5) return;
+    if (key !== "Enter") {
+      if (current.length < 5) effects.cue("tick");
+      return setCurrent(current.length < 5 ? current + key : current);
+    }
+    if (current.length < 5) {
+      effects.cue("bad");
+      return setRefused(refused + 1);
+    }
     const next = [...guesses, current];
     setGuesses(next);
     setCurrent("");
+    effects.cue("good", score(current, answer).filter((m) => m === "hit").length);
     if (current === answer) {
       saveScore("word", next.length, true);
       setPhase("won");
@@ -81,17 +93,20 @@ export function WordGame() {
     <GameFrame
       id="word"
       accent="#ff9d6b"
-      how={`Guess the five-letter word in ${TRIES} tries. Green is the right place, yellow is the wrong place.`}
+      how={`Guess the five-letter word in ${TRIES} tries. Green means the right place, yellow the wrong place. Each round brings a new word and clue.`}
+      controls="Type on your keyboard, or use the one on screen."
       phase={phase}
       score={guesses.length}
       unit={`of ${TRIES} tries`}
+      result={phase === "won" ? 1.16 - guesses.length * 0.16 : 0}
       ending={ending}
+      onQuit={() => setPhase("ready")}
       onPlay={() => {
         setRound(round + 1);
         setGuesses([]);
         setCurrent("");
         setPhase("playing");
-        board.current?.focus({ preventScroll: true });
+        requestAnimationFrame(() => board.current?.focus({ preventScroll: true }));
       }}
     >
       <div
@@ -106,20 +121,25 @@ export function WordGame() {
           e.preventDefault();
           press(key);
         }}
-        className="grid items-center gap-8 rounded-xl bg-panel p-4 outline-none sm:p-6 md:grid-cols-[auto_1fr]"
+        className="mx-auto grid h-full max-w-5xl content-center items-center gap-5 overflow-y-auto p-3 outline-none sm:gap-12 sm:p-6 landscape:md:grid-cols-[auto_1fr]"
       >
-        <div className="mx-auto grid w-full max-w-72 gap-1.5">
+        <div className="mx-auto grid w-[min(20rem,72vw,46dvh)] gap-1.5 sm:w-[min(24rem,62dvh)]">
           {Array.from({ length: TRIES }, (_, row) => {
             const guess = guesses[row] ?? (row === guesses.length ? current : "");
             const marks = guesses[row] ? score(guesses[row], answer) : null;
             return (
-              <div key={row} className="grid grid-cols-5 gap-1.5 md:w-72">
+              <div
+                key={row === guesses.length ? `${row}-${refused}` : row}
+                className={cn("grid grid-cols-5 gap-1.5", row === guesses.length && refused > 0 && "animate-[tile-shake_0.1s_3]")}
+              >
                 {Array.from({ length: 5 }, (_, i) => (
                   <span
-                    key={i}
+                    key={marks ? `${i}-shown` : `${i}${guess[i] ?? ""}`}
+                    style={marks ? { animationDelay: `${i * 110}ms` } : undefined}
                     className={cn(
-                      "grid aspect-square place-items-center rounded-md border-2 font-game text-4xl leading-none transition-colors duration-300",
-                      marks ? paint[marks[i]] : guess[i] ? "border-iris" : "border-line",
+                      "grid aspect-square place-items-center rounded-lg border-2 bg-panel font-game text-4xl leading-none sm:text-5xl",
+                      marks ? "animate-[tile-flip_0.4s_backwards]" : guess[i] && "animate-[tile-pop_0.12s]",
+                      marks ? paint[marks[i]] : guess[i] ? "border-iris shadow-[0_0_1rem_#b69aff55]" : "border-line",
                     )}
                   >
                     {guess[i]}
@@ -131,7 +151,7 @@ export function WordGame() {
           })}
         </div>
         <div>
-          <p className="mb-5 text-center text-lg">
+          <p className="mb-3 text-center text-lg sm:mb-6 sm:text-2xl">
             <span className="text-soft">Clue:</span> {clue}
           </p>
           <div className="grid gap-1.5">
