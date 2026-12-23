@@ -5,7 +5,11 @@ import type { GameId } from "./games";
 
 export type Track = GameId | "page";
 
+export type Cue = "good" | "bad" | "win" | "lose" | "hop" | "tick";
+
 export interface Sound {
+  /** Game sounds. A higher step raises the pitch, for streaks. */
+  cue: (name: Cue, step?: number) => void;
   /** True once the browser really lets sound out. */
   running: () => boolean;
   play: () => void;
@@ -165,6 +169,20 @@ export function createSound(onChange: () => void): Sound {
     }),
     star: effect((now) => [76, 79, 84, 88].forEach((n, i) => tone(n, now + i * 0.08, 0.35, 0.1))),
     talk: effect((now) => [64, 67, 65].forEach((n, i) => tone(n + 5, now + i * 0.07, 0.07, 0.06, "square"))),
+    cue(name, step = 0) {
+      if (!playing || audio.state !== "running") return;
+      const now = audio.currentTime;
+      const run = (notes: number[], gap: number, length: number, volume: number, type?: OscillatorType) =>
+        notes.forEach((n, i) => tone(n, now + i * gap, length, volume, type));
+      const scale = [0, 2, 4, 7, 9, 12, 14, 16, 19];
+      const up = scale[Math.min(step, scale.length - 1)];
+      if (name === "good") run([72 + up, 79 + up], 0.06, 0.16, 0.13);
+      if (name === "bad") run([50, 44], 0.09, 0.22, 0.14, "sawtooth");
+      if (name === "win") run([72, 76, 79, 84, 79, 84, 88], 0.11, 0.35, 0.13);
+      if (name === "lose") run([67, 63, 60, 55], 0.16, 0.35, 0.13);
+      if (name === "hop") run([60, 67], 0.04, 0.08, 0.09);
+      if (name === "tick") run([64], 0, 0.06, 0.09);
+    },
     destroy() {
       audio.onstatechange = null;
       clearInterval(timer);

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import type { GameId } from "./games";
-import { createSound, type Sound, type Track } from "./sound";
+import { createSound, type Cue, type Sound, type Track } from "./sound";
 import { createStore } from "./store";
 
 /** One player for the whole page. A visitor who mutes it stays muted on later visits. */
@@ -27,6 +27,7 @@ export const effects = {
   door: () => sound?.door(),
   star: () => sound?.star(),
   talk: () => sound?.talk(),
+  cue: (name: Cue, step?: number) => sound?.cue(name, step),
 };
 
 /** Plays a game's own tune until `leaveGame`. Stays silent if the visitor muted the page. */
