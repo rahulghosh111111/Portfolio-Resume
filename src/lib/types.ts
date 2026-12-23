@@ -3,17 +3,27 @@ export interface TimelineItem {
   title: string;
   place: string;
   year: string;
-  type: string;
-  category: 'education' | 'experience' | 'certification' | 'extracurricular';
   description?: string;
-  spanClassName?: string; // e.g., "md:col-span-2 md:row-span-2"
-  image?: string;
   link?: string;
 }
 
-export interface ServiceItem {
-  id: string;
-  title: string;
-  description: string;
-  features: string[]; // List of specifics (Notion style)
+export type Role = "fullstack" | "backend" | "ai";
+
+export interface Project {
+  name: string;
+  summary: string;
+  detail: string;
+  roles: Role[];
+  stack: string[];
+  image?: string;
+  /** How it works, step by step. Shown when there is no screenshot. */
+  flow?: string[];
+  repo?: string;
+  live?: string;
+  note?: string;
+}
+
+export interface Reply {
+  text: string;
+  links?: { label: string; href: string }[];
 }
